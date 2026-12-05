@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.14](https://github.com/mmogr/modelpipe/compare/v0.8.13...v0.8.14) - 2026-12-05
+
+### Other
+
+- update Cargo.lock dependencies
+
 ## [0.8.13](https://github.com/mmogr/modelpipe/compare/v0.8.12...v0.8.13) - 2026-12-05
 
 ### Other
