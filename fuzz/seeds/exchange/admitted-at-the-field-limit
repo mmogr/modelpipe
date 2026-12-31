@@ -1,4 +1,4 @@
-GET /v1/models HTTP/1.1
+0GET /v1/models HTTP/1.1
 Authorization: Bearer sk-fuzz-the-credential
 X-Field-1: v
 X-Field-2: v

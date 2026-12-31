@@ -1,4 +1,4 @@
-POST /v1/chat/completions HTTP/1.1
+0POST /v1/chat/completions HTTP/1.1
 Host: pipe
 Authorization: Bearer sk-fuzz-the-credential
 Transfer-Encoding: chunked
