@@ -18,7 +18,9 @@ pub(crate) fn forward_chunked(input: &[u8], split: usize) -> (std::io::Result<u6
         .build()
         .expect("a runtime")
         .block_on(async {
-            let (mut tx, mut rx) = duplex(64 * 1024);
+            // Sized to what is written, so the write returns whatever its
+            // length: nothing reads this pipe until `forward` below.
+            let (mut tx, mut rx) = duplex(rest.len().max(1));
             tx.write_all(rest)
                 .await
                 .expect("the source takes the input");
@@ -60,5 +62,24 @@ pub(crate) fn chunked(bytes: &[u8]) -> Option<Vec<u8>> {
         if end == 0 {
             return (at == bytes.len()).then_some(data);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A body of 70,000 bytes is forwarded like a short one. The pipe is
+    /// sized to the body: with a smaller one the write waits for a reader
+    /// that has not started, and this test never returns.
+    #[test]
+    fn a_body_over_64_kib_is_forwarded_whole() {
+        let data = vec![b'x'; 70_000];
+        let mut input = format!("{:x}\r\n", data.len()).into_bytes();
+        input.extend_from_slice(&data);
+        input.extend_from_slice(b"\r\n0\r\n\r\n");
+        let (n, out) = forward_chunked(&input, 0);
+        assert_eq!(n.expect("a valid body is forwarded"), data.len() as u64);
+        assert_eq!(chunked(&out), Some(data));
     }
 }
