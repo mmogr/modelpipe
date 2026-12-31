@@ -361,6 +361,32 @@ async fn the_backend_receives_the_message_headers_and_not_the_connection_ones() 
     assert!(lower.contains("accept: */*"), "a message header survives");
 }
 
+/// A client cannot name its own credential away. The edge admits on
+/// `Authorization` and strips afterwards, so a honoured `Connection:
+/// authorization` would forward an admitted request with no credential,
+/// and a backend making the second check would have nothing to check.
+#[tokio::test]
+async fn a_credential_named_in_connection_still_reaches_the_backend() {
+    let backend = CountingBackend::new(OK_RESPONSE);
+    let mut req = b"GET /v1/models HTTP/1.1\r\nHost: 127.0.0.1:8080\r\n".to_vec();
+    req.extend_from_slice(format!("Authorization: Bearer {TOKEN}\r\n").as_bytes());
+    req.extend_from_slice(b"Connection: authorization\r\n\r\n");
+
+    let (outcome, _) = exchange(&req, &supplied(), &backend).await;
+    assert_eq!(outcome, Outcome::Forwarded);
+
+    let sent = String::from_utf8(backend.received().await).expect("ascii");
+    assert_eq!(
+        sent.to_ascii_lowercase().matches("authorization:").count(),
+        1,
+        "exactly one credential goes upstream: {sent}"
+    );
+    assert!(
+        sent.contains(&format!("Authorization: Bearer {TOKEN}\r\n")),
+        "and it is the client's own: {sent}"
+    );
+}
+
 /// The backend is told the request came through the tunnel, and from whom —
 /// in the edge's words, not the client's. A client that arrives already
 /// claiming a `Via` or a peer is describing a chain that does not exist,
