@@ -83,9 +83,17 @@ fn a_connection_header_strips_the_names_it_lists() {
 /// `Connection: content-length` would leave the edge forwarding a body
 /// under a head that declares none — a peer rewriting what its own message
 /// means, using a header that is only supposed to describe the hop.
+/// `Authorization` is the credential the edge has just admitted on, and a
+/// request that named it away would go on to the backend without one.
 #[test]
 fn a_message_level_field_cannot_be_nominated_away() {
-    for field in ["Content-Length", "Host", "Transfer-Encoding", "Connection"] {
+    for field in [
+        "Authorization",
+        "Content-Length",
+        "Host",
+        "Transfer-Encoding",
+        "Connection",
+    ] {
         let mut h = headers(&[
             ("Connection", &field.to_ascii_lowercase()),
             (field, "9"),
@@ -96,6 +104,7 @@ fn a_message_level_field_cannot_be_nominated_away() {
         // right and go regardless; what must survive is everything the
         // nomination alone would have taken.
         let expected: &[&str] = match field {
+            "Authorization" => &["authorization", "x-kept"],
             "Content-Length" => &["content-length", "x-kept"],
             "Host" => &["host", "x-kept"],
             _ => &["x-kept"],
