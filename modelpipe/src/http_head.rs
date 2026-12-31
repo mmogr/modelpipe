@@ -27,7 +27,7 @@ use crate::headers;
 pub(crate) const MAX_HEAD_BYTES: usize = 64 * 1024;
 
 /// The most header fields a head may carry, bounding the parse itself.
-const MAX_HEADER_FIELDS: usize = 128;
+pub(crate) const MAX_HEADER_FIELDS: usize = 128;
 
 /// How both heads are parsed. The three switches a folded line's refusal
 /// rests on are set by name; the rest are left at httparse's defaults.
@@ -239,6 +239,19 @@ pub(crate) fn expects_continue(fields: &[(String, String)]) -> bool {
         .flat_map(|(_, value)| value.split(','))
         .any(|expectation| headers::ows(expectation).eq_ignore_ascii_case("100-continue"))
 }
+
+/// The most fields [`rewrite_for_backend`] adds to a head: one each of
+/// `Host`, `Authorization`, `Via`, `X-Modelpipe-Peer`, `X-Modelpipe-Device`
+/// and `Connection`, for a head that arrived with none of them.
+///
+/// The head the backend is sent outgrows the one that was read by no more
+/// than this. The one field written after the rewrite is the
+/// `Transfer-Encoding` that [`serialize_request`] puts back for a chunked
+/// body, and it stands in for at least one the strip removed. So a head
+/// read at [`MAX_HEADER_FIELDS`] is sent with at most this many more, which
+/// is the room the `exchange` fuzz target gives its oracle.
+#[cfg(any(test, fuzzing))]
+pub(crate) const MAX_ADDED_FIELDS: usize = 6;
 
 /// Apply the edge's header rules in the order they must happen.
 ///
