@@ -1,0 +1,10 @@
+<GET /v1/models HTTP/1.1
+Host: pipe
+Authorization: Bearer sk-fuzz-the-laptop
+Via: 1.0 forged
+X-Modelpipe-Peer: forged
+X-Modelpipe-Device: forged
+Connection: keep-alive, x-drop
+X-Drop: nominated
+Forwarded: for=192.0.2.1
+
