@@ -569,3 +569,24 @@ fn rewrite_presents_the_upstream_bearer_and_drops_the_clients() {
         head.headers
     );
 }
+
+/// A head at the field limit that carries none of the fields the rewrite
+/// writes gains one of each, and [`MAX_ADDED_FIELDS`] is that count. The
+/// `exchange` fuzz target sizes its oracle from the two constants, so a
+/// field added to the rewrite and not to the constant fails here.
+#[test]
+fn a_head_at_the_field_limit_gains_exactly_the_fields_the_rewrite_writes() {
+    let mut head = RequestHead {
+        method: "GET".to_owned(),
+        target: "/v1/models".to_owned(),
+        headers: (0..MAX_HEADER_FIELDS)
+            .map(|i| (format!("X-H{i}"), "v".to_owned()))
+            .collect(),
+    };
+    let forward = Forward {
+        device: Some("laptop".into()),
+        upstream: Some("backend-key".into()),
+    };
+    rewrite_for_backend(&mut head, "127.0.0.1:11434", "3ca82708b995", &forward);
+    assert_eq!(head.headers.len(), MAX_HEADER_FIELDS + MAX_ADDED_FIELDS);
+}

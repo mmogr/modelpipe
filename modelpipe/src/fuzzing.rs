@@ -79,7 +79,10 @@ pub fn exchange(data: &[u8]) {
     let Some(received) = received else {
         return;
     };
-    let mut fields = [httparse::EMPTY_HEADER; 128];
+    // Room for the longest head the edge reads and every field it then
+    // writes, so a full array is never the reason httparse stops.
+    let mut fields =
+        [httparse::EMPTY_HEADER; http_head::MAX_HEADER_FIELDS + http_head::MAX_ADDED_FIELDS];
     let mut request = httparse::Request::new(&mut fields);
     let parsed = request.parse(&received);
     assert!(
