@@ -63,7 +63,9 @@ pub fn exchange(data: &[u8]) {
             name: "3ca82708b995".into(),
             at: PeerId::from_bytes([0xd7; 32]),
         };
-        let (mut edge, mut client) = duplex(64 * 1024);
+        // Sized to the input, so the write returns whatever its length:
+        // nothing reads this pipe until the edge is called below.
+        let (mut edge, mut client) = duplex(data.len().max(1));
         client
             .write_all(data)
             .await
