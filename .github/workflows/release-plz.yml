@@ -5,6 +5,15 @@
 # the tag is where its job ends and release.yml (verify → environment
 # approval → cargo publish) takes over.
 #
+# The release PR waits for that publish. release-plz decides what is unreleased
+# by comparing against crates.io, so a run between the tag and the publish
+# proposes the same changes again under the next version: #201 offered all of
+# 0.8.14 as 0.8.15, 27 seconds after 0.8.14 was merged. So the PR job runs
+# after the tag job, holds while a tagged version is not yet on crates.io
+# (scripts/release_in_flight.sh), and runs again when release.yml succeeds, to
+# pick up anything merged in the meantime. If a tagged version is never going
+# to be published, `make bump` to the next one ends the hold.
+#
 # Both jobs authenticate with RELEASE_PAT — a fine-grained PAT (this repo
 # only; Contents and Pull requests, read/write) — instead of the default
 # GITHUB_TOKEN, because events created with the default token trigger no
@@ -29,6 +38,11 @@ name: Release-plz
 on:
   push:
     branches: [main]
+  # The publish finishing is what makes the comparison with crates.io true
+  # again. Runs on main, whatever ref release.yml ran on.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
 
 jobs:
   # Pushes the vX.Y.Z tag when a release PR merges. A no-op on every other
@@ -37,7 +51,7 @@ jobs:
     name: Release-plz release
     runs-on: ubuntu-26.04
     # Forks have no business releasing (and no RELEASE_PAT to do it with).
-    if: github.repository_owner == 'mmogr'
+    if: github.repository_owner == 'mmogr' && github.event_name == 'push'
     permissions:
       # Push the tag.
       contents: write
@@ -66,8 +80,18 @@ jobs:
   # Opens or updates the release PR (version bump + changelog).
   release-plz-pr:
     name: Release-plz PR
+    # After the tag job, so a tag it pushes is there for the check below.
+    needs: [release-plz-release]
     runs-on: ubuntu-26.04
-    if: github.repository_owner == 'mmogr'
+    # `!cancelled()` because the tag job is skipped on workflow_run, and a
+    # skipped dependency would otherwise skip this job too. A release.yml run
+    # started by hand is a dry run and publishes nothing.
+    if: >-
+      !cancelled() && github.repository_owner == 'mmogr' &&
+      ((github.event_name == 'push' && needs.release-plz-release.result == 'success') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'))
     permissions:
       # Push to the PR branch.
       contents: write
@@ -83,10 +107,21 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check whether a release is still being published
+        id: release
+        run: |
+          in_flight="$(./scripts/release_in_flight.sh)"
+          echo "in_flight=${in_flight}" >> "$GITHUB_OUTPUT"
+          if [ "$in_flight" = true ]; then
+            echo "::notice::the last tagged version is not on crates.io yet; the release PR waits for it"
+          fi
+
       - name: Install Rust toolchain
+        if: steps.release.outputs.in_flight == 'false'
         run: rustup show
 
       - name: Run release-plz release-pr
+        if: steps.release.outputs.in_flight == 'false'
         uses: release-plz/action@2eb1d8bcb770b4c48ccfaad919734b38b51958c9 # v0.5.131
         with:
           command: release-pr
