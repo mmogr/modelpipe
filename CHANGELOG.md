@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.15](https://github.com/mmogr/modelpipe/compare/v0.8.13...v0.8.15) - 2027-01-02
+
+### Fixed
+
+- *(headers)* a Connection header cannot name Authorization away ([#198](https://github.com/mmogr/modelpipe/pull/198))
+
+### Other
+
+- *(fuzz)* the exchange target takes its listener from the input ([#199](https://github.com/mmogr/modelpipe/pull/199))
+- *(fuzz)* the harness pipes hold the whole input ([#196](https://github.com/mmogr/modelpipe/pull/196))
+- *(fuzz)* the exchange check has room for the fields the edge writes ([#193](https://github.com/mmogr/modelpipe/pull/193))
+- update Cargo.lock dependencies
+
 ## [0.8.14](https://github.com/mmogr/modelpipe/compare/v0.8.13...v0.8.14) - 2027-01-02
 
 ### Fixed

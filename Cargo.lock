@@ -1875,7 +1875,7 @@ dependencies = [
 
 [[package]]
 name = "modelpipe"
-version = "0.8.14"
+version = "0.8.15"
 dependencies = [
  "getrandom 0.4.4",
  "httparse",
@@ -1893,7 +1893,7 @@ dependencies = [
 
 [[package]]
 name = "modelpipe-cli"
-version = "0.8.14"
+version = "0.8.15"
 dependencies = [
  "anyhow",
  "clap",
